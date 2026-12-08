@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: DropSense
+## Version: 0.1.0
+## Notes: Community loot-window counts for items still needed by your quests. Data from Everloot (https://everloot.app), CC BY-SA 4.0.
+## Notes-frFR: Fréquence observée des objets encore nécessaires à vos quêtes. Données Everloot (https://everloot.app), CC BY-SA 4.0.
+
+Locales.lua
+Data\Drops.lua
+Data\QuestItems.lua
+Objectives.lua
+UI\Tooltips.lua
+Events.lua

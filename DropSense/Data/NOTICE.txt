@@ -1,0 +1,15 @@
+Data from Everloot (https://everloot.app), CC BY-SA 4.0.
+© Everloot contributors. https://creativecommons.org/licenses/by-sa/4.0/
+
+DropSense adapts the published observations by retaining creature and item IDs,
+the number of loot windows and the number of windows containing each item.
+The adapted table Data/Drops.lua is distributed under CC BY-SA 4.0.
+Its header identifies the source and date of the bundled snapshot.
+
+Public rollups: https://everloot.app/api/rollups/drops?limit=500
+Published tables: https://everloot.app/database/drops
+Method: https://everloot.app/methodology
+
+Quest metadata in QuestItems.lua is a separate set of numerical template
+fields from Blizzard's World of Warcraft: Forever client, build 1.60.1.71309.
+World of Warcraft and its game content belong to Blizzard Entertainment.
