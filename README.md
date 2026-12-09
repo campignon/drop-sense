@@ -4,21 +4,21 @@ Hover over a living creature in World of Warcraft Forever to see which items it 
 
 ## Installation
 
-Extract [DropSense-0.1.0.zip](dist/DropSense-0.1.0.zip) into `World of Warcraft/_forever_/Interface/AddOns/`. Check that `AddOns/DropSense/DropSense.toc` is in place, then type `/reload` in game. DropSense supports the English and French WoW Forever clients, interface 16001.
+Download **DropSense-0.1.0.zip** from the v0.1.0 release assets and extract it into `World of Warcraft/_forever_/Interface/AddOns/`. Check that `AddOns/DropSense/DropSense.toc` is in place, then type `/reload` in game. DropSense supports the English and French WoW Forever clients, interface 16001. [Release notes](docs/releases/v0.1.0.md)
 
 ## Loot data in this release
 
-The ZIP covers **1,904 NPCs and 7,295 NPC/item pairs** from the Everloot snapshot for **December 7, 2026 at 18:51 UTC**. The import read every page of the feed. An NPC counts toward coverage if at least one loot window for that NPC contained an observed item. [Everloot drop feed](https://everloot.app/api/rollups/drops?limit=500)
+The ZIP covers **1,966 NPCs and 7,650 NPC/item pairs** from the Everloot snapshot for **December 9, 2026 at 04:41 UTC**. An NPC counts toward coverage if at least one loot window for that NPC contained an observed item. [Everloot drop feed](https://everloot.app/api/rollups/drops?limit=500)
 
 For **Elixir of Suffering (496)**, the quest log asks for ten Gray Bear Tongues (3476) and one Creeper Ichor (3477).
 
 | NPC | Everloot observations | Tooltip for quest 496 |
 |---|---|---|
 | Elder Gray Bear (2356) | Three loot windows. Items 3702 (1/3), 3730 (2/3) and 11406 (1/3). | No tongue line. |
-| Giant Darkfang Spider (4415) | No published entry for this NPC. | No ichor line. |
-| Gray Bear (2351) | Gray Bear Tongue in 6 of 23 loot windows. | **26.1% (6/23)** while you still need tongues. |
+| Giant Darkfang Spider (4415) | No entry in the bundled snapshot. | No ichor line. |
+| Gray Bear (2351) | Gray Bear Tongue in 13 of 38 loot windows. | **34.2% (13/38)** while you still need tongues. |
 | Vicious Gray Bear (2354) | Gray Bear Tongue in 5 of 34 loot windows. | **14.7% (5/34)** while you still need tongues. |
-| Forest Moss Creeper (2350) | Creeper Ichor in 1 of 6 loot windows. | **16.7% (1/6)** while you still need ichor. |
+| Forest Moss Creeper (2350) | Creeper Ichor in 2 of 22 loot windows. | **9.1% (2/22)** while you still need ichor. |
 
 You can also test the first hover with either of these quests. [In-game validation checklist](docs/testing/manual-validation.md)
 
@@ -27,7 +27,7 @@ You can also test the first hover with either of these quests. [In-game validati
 | Sting of the Scorpid (789) | Scorpid Worker (3124), Scorpid Worker Tail (4862) | **64.5% (20/31)** |
 | Souvenirs of Death (546) | Hillsbrad Peasant (2267), Hillsbrad Human Skull (3692) | **27.8% (20/72)** |
 
-In **6/23**, the first number counts loot windows that contained the item, once per window. The second counts all eligible windows recorded for that creature, including those where the item did not drop. Everloot does not establish whether contributors still needed the item when it failed to drop, so the tooltip says **Quest loot · All loot windows**. It rounds the percentage and shows both counts exactly. [Everloot methodology](https://everloot.app/methodology) · [Data attribution and license](DropSense/Data/NOTICE.txt)
+In **13/38**, the first number counts loot windows that contained the item, once per window. The second counts all eligible windows recorded for that creature, including those where the item did not drop. Everloot does not establish whether contributors still needed the item when it failed to drop, so the tooltip says **Quest loot · All loot windows**. It rounds the percentage and shows both counts exactly. [Everloot methodology](https://everloot.app/methodology) · [Data attribution and license](DropSense/Data/NOTICE.txt)
 
 ## How DropSense identifies items before the first drop
 
