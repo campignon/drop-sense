@@ -43,7 +43,7 @@ function UnitPlayerControlled() return controlled end
 
 local pre, post, handler, timer
 local registered, lines, info = {}, {}, {tooltipData = data}
-Enum = {TooltipDataType = {Unit = 2}}
+Enum = {TooltipDataType = {Unit = 2}, LootSlotType = {None=0, Item=1, Money=2, Currency=3}}
 TooltipDataProcessor = {
     AddTooltipPreCall = function(_, callback) pre = callback end,
     AddTooltipPostCall = function(_, callback) post = callback end,
@@ -55,6 +55,7 @@ GameTooltip = {
     GetPrimaryTooltipInfo = function() return info end,
     GetPrimaryTooltipData = function() return data end,
     AddLine = function(_, text) lines[#lines+1] = text end,
+    AddDoubleLine = function(_, label, value) lines[#lines+1] = label .. " | " .. value end,
 }
 local function hover()
     lines = {"Native"}
@@ -65,6 +66,7 @@ GameTooltip.RebuildFromTooltipInfo = hover
 C_Timer = {After = function(_, callback) assert(not timer); timer = callback end}
 function CreateFrame()
     return {RegisterEvent = function(_, e) registered[e] = true end,
+            RegisterUnitEvent = function(_, e, unit) assert(unit == "player"); registered[e] = true end,
             SetScript = function(_, _, callback) handler = callback end}
 end
 local function event(e, ...)
@@ -78,41 +80,50 @@ local function flush()
         callback()
     end
 end
-local ns = {}
-for line in io.lines("DropSense/DropSense.toc") do
-    if line:match("%.lua%s*$") then
-        local path = line:gsub("%s+$", ""):gsub("\\", "/")
-        assert(loadfile("DropSense/" .. path))("DropSense", ns)
+local function loadAddon()
+    local ns = {}
+    for line in io.lines("DropSense/DropSense.toc") do
+        if line:match("%.lua%s*$") then
+            local path = line:gsub("%s+$", ""):gsub("\\", "/")
+            assert(loadfile("DropSense/" .. path))("DropSense", ns)
+        end
     end
+    return ns
 end
+local ns = loadAddon()
 
--- Compute the expected line from the shipped sample. Counts can change on import.
-local function observedLine(npcID, itemID, name)
+local now = 1000000
+function GetServerTime() return now end
+function GetTime() return now end
+event("ADDON_LOADED", "DropSense")
+
+-- Compute the community line from the shipped sample. Counts can change on import.
+local function observedLine(npcID, itemID)
     local row = ns.drops[npcID] or {}
     for i = 2, #row, 2 do
         if row[i] == itemID then
             local hits, windows = row[i + 1], row[1]
             local rate = ("%.1f"):format(100 * hits / windows):gsub("%.0$", "")
             if french then rate = rate:gsub("%.", ",") end
-            local suffix = french and " %% (%d/%d)" or "%% (%d/%d)"
-            return name .. " — " .. rate .. suffix:format(hits, windows)
+            return ns.communityLabel .. " | " .. hits .. "/" .. windows .. " (" .. rate .. ns.percentSign .. ")"
         end
     end
 end
 
 -- A real covered quest and NPC. The item APIs and inventory have no data.
-local skullLine = assert(observedLine(2267, 3692, skull))
+local skullLine = assert(observedLine(2267, 3692))
 objectives[546] = {objective("item", skull, 0, 30)}
 event("PLAYER_ENTERING_WORLD")
 hover()
-assert(#lines == 4 and lines[3] == skullLine and lines[4] == ns.credit)
+assert(#lines == 6 and lines[3] == skull and lines[4] == skullLine and lines[6] == ns.credit)
+assert(lines[5] == ns.personalLabel .. " | " .. ns.noPersonal)
 flush()
 local before = reads
 for _ = 1, 5 do
     post(GameTooltip, data)
-    assert(#lines == 4)
+    assert(#lines == 6)
     hover()
-    assert(#lines == 4)
+    assert(#lines == 6)
 end
 assert(reads == before, "the mouseover must not rescan the quest log")
 
@@ -127,9 +138,9 @@ for _, example in ipairs({{2351, 3476, "Tongue"}, {2354, 3476, "Tongue"}, {2350,
     local npcID, itemID, name = unpack(example)
     data.guid, unitGUID = guid(npcID), guid(npcID)
     hover()
-    local expected = observedLine(npcID, itemID, name)
+    local expected = observedLine(npcID, itemID)
     if expected then
-        assert(#lines == 4 and lines[3] == expected)
+        assert(#lines == 6 and lines[3] == name and lines[4] == expected)
     else
         assert(#lines == 1, "an unobserved quest item must leave the native tooltip alone")
     end
@@ -151,12 +162,12 @@ event("QUEST_ACCEPTED", 3, 900001)
 event("QUEST_LOG_UPDATE")
 flush()
 hover()
-assert(#lines == 4 and lines[3] == skullLine)
+assert(#lines == 6 and lines[4] == skullLine)
 objectives[546][1] = objective("item", skull, 30, 30)
 event("QUEST_WATCH_UPDATE", 546)
 flush()
 hover()
-assert(#lines == 4)
+assert(#lines == 6)
 objectives[900001][2] = objective("item", skull, 12, 12)
 event("QUEST_LOG_UPDATE")
 flush()
@@ -181,9 +192,17 @@ objectives[900001][2].text = link .. ": 0/12"
 event("QUEST_LOG_UPDATE")
 flush()
 hover()
-assert(#lines == 4)
+assert(#lines == 6)
 
 dead = true
+hover()
+assert(#lines == 6 and lines[4] == skullLine and lines[5] == ns.personalLabel .. " | " .. ns.noPersonal)
+post(GameTooltip, data)
+assert(#lines == 6 and not next(ns.personal), "hovering an unlooted corpse must not count it")
+controlled = true
+hover()
+assert(#lines == 1)
+dead, controlled = secret, false
 hover()
 assert(#lines == 1)
 dead, controlled = false, true
@@ -213,10 +232,290 @@ C_QuestLog.GetNumQuestLogEntries = function() return 1, 1 end
 data.guid, unitGUID = guid(3124), guid(3124)
 event("PLAYER_ENTERING_WORLD")
 hover()
-assert(#lines == 4 and lines[3] == assert(observedLine(3124, 4862, tail)))
+assert(#lines == 6 and lines[3] == tail and lines[4] == assert(observedLine(3124, 4862)))
 flush()
 objectives[789][1] = objective("item", tail, 10, 10)
 event("QUEST_LOG_UPDATE")
 flush()
 assert(#lines == 1)
-print("OK - " .. locale .. " - objectives, cold cache, tooltip lifecycle and counts")
+
+local slots, units, fishing = {}, {}, false
+function IsFishingLoot() return fishing end
+function GetNumLootItems() return #slots end
+function GetLootSlotType(i) return slots[i].kind end
+function GetLootSlotLink(i) return slots[i].link end
+function GetLootSourceInfo(i) return unpack(slots[i].sources) end
+function UnitGUID(token) return units[token] and units[token].guid end
+function UnitIsDeadOrGhost(token) return units[token] and units[token].dead end
+function UnitPlayerControlled() return false end
+function CanLootUnit() return true, true end
+function UnitTokenFromGUID(g)
+    for token, state in pairs(units) do
+        if state.guid == g then return token end
+    end
+end
+C_Spell = {GetSpellName = function(id) return ({[8613]="Skinning", [8618]="Skinning"})[id] end}
+local function corpse(id, serial) return guid(id) .. serial end
+local function itemSlot(id, ...)
+    return {kind=1, link="|Hitem:" .. id .. ":0|h[Test]|h", sources={...}}
+end
+local function loot(source, contents)
+    units = {mouseover = {guid=source, dead=true}}
+    slots = contents
+    event("LOOT_READY", false)
+    event("LOOT_OPENED", false, false)
+    event("LOOT_CLOSED")
+end
+local function point(id)
+    data.guid = guid(id)
+    units = {mouseover = {guid=data.guid, dead=false}}
+    hover()
+end
+local function pointCorpse(g)
+    data.guid = g
+    units = {mouseover = {guid=g, dead=true}}
+    hover()
+end
+local function sample(npc, item, hits, attempts)
+    local v = assert(ns.personal[npc] and ns.personal[npc][item])
+    assert(v[1] == hits and v[2] == attempts, ("%d:%d expected %d/%d got %d/%d")
+        :format(npc, item, hits, attempts, v[1], v[2]))
+end
+local function personalLine(value) return ns.personalLabel .. " | " .. value end
+logIDs, objectives = {496}, {[496] = {objective("item", "Tongue", 0, 10), objective("item", "Ichor", 0, 1)}}
+event("QUEST_LOG_UPDATE")
+flush()
+local scanCount = reads
+for serial = 1, 4 do
+    local g = corpse(2356, serial)
+    -- One corpse offered only money, one had an empty window.
+    local contents = serial == 1 and {} or {itemSlot(3730, g, 1)}
+    if serial == 2 then contents = {{kind=2, sources={g, 25}}} end
+    loot(g, contents)
+end
+sample(2356, 3476, 0, 4)
+point(2356)
+assert(#lines == 1, "misses alone cannot establish a source")
+local fifth = corpse(2356, 5)
+local contents = {itemSlot(3476, fifth, 2), itemSlot(3476, fifth, 1)}
+pointCorpse(fifth)
+assert(#lines == 1)
+loot(fifth, contents)
+assert(#lines == 5 and lines[5] == personalLine("1/5 (20" .. ns.percentSign .. ")"),
+    "first personal discovery refreshes the tooltip on that corpse")
+loot(fifth, contents)
+point(2356)
+assert(#lines == 5 and lines[3] == "Tongue" and lines[4] == ns.communityLabel .. " | " .. ns.noCommunity)
+assert(lines[5] == personalLine("1/5 (20" .. ns.percentSign .. ")"))
+sample(2356, 3477, 0, 5)
+assert(reads == scanCount)
+
+-- A known pair can show a measured zero. Area loot attributes each slot to its corpses.
+local a, b = corpse(2351, 1), corpse(2356, 6)
+pointCorpse(a)
+assert(lines[5] == personalLine(ns.noPersonal))
+loot(a, {itemSlot(3730, a, 1, b, 2), itemSlot(3476, b, 3)})
+assert(lines[5] == personalLine("0/1 (0" .. ns.percentSign .. ")"))
+point(2351)
+assert(lines[4] == observedLine(2351, 3476) and lines[5] == personalLine("0/1 (0" .. ns.percentSign .. ")"))
+sample(2356, 3476, 2, 6)
+
+-- A fresh Lua namespace with the same per-character SavedVariables keeps counts
+-- and remembers an already opened corpse across a reload.
+ns = loadAddon()
+event("ADDON_LOADED", "DropSense")
+event("PLAYER_ENTERING_WORLD")
+flush()
+loot(fifth, contents)
+sample(2356, 3476, 2, 6)
+point(2356)
+assert(lines[5] == personalLine("2/6 (" .. (french and "33,3" or "33.3") .. ns.percentSign .. ")"))
+
+local unlisted = 999998
+local c = corpse(unlisted, 1)
+pointCorpse(c)
+slots = {itemSlot(3477, c, 1)}
+event("LOOT_READY", true)
+objectives[496][2] = objective("item", "Ichor", 1, 1)
+event("QUEST_LOG_UPDATE")
+flush()
+slots = {}
+event("LOOT_READY", true)
+event("LOOT_OPENED", true, false)
+event("LOOT_CLOSED")
+sample(unlisted, 3477, 1, 1)
+assert(lines[3] == "Ichor" and lines[4] == ns.communityLabel .. " | " .. ns.noCommunity
+    and lines[5] == personalLine("1/1 (100" .. ns.percentSign .. ")"))
+pointCorpse(corpse(unlisted, 2))
+assert(#lines == 1, "another corpse of the same species did not complete the objective")
+point(unlisted)
+assert(#lines == 1, "a living creature must not inherit a completed objective")
+pointCorpse(c)
+assert(#lines == 5 and lines[3] == "Ichor")
+objectives[496][2] = objective("item", "Ichor", 0, 1)
+event("QUEST_LOG_UPDATE")
+flush()
+point(unlisted)
+assert(lines[3] == "Ichor" and lines[4] == ns.communityLabel .. " | " .. ns.noCommunity)
+
+-- Unattributable windows leave the counters untouched.
+local ambiguous = corpse(2356, 7)
+units = {target={guid=ambiguous, dead=true}, mouseover={guid=c, dead=true}}
+slots = {}
+event("LOOT_OPENED", false, false)
+event("LOOT_CLOSED")
+slots = {itemSlot(3476, ambiguous, 1)}
+event("LOOT_READY", true)
+event("LOOT_OPENED", true, true) -- container
+event("LOOT_CLOSED")
+loot(ambiguous, {itemSlot(3476, secret, 1)})
+loot(ambiguous, {itemSlot(3476, "GameObject-0-1-2-3-99-01", 1)})
+slots = {{kind=1, sources={ambiguous, 1}}} -- uncached item link before auto-loot
+event("LOOT_READY", true)
+slots = {}
+event("LOOT_OPENED", true, false)
+event("LOOT_CLOSED")
+event("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 8618)
+loot(ambiguous, {itemSlot(3476, ambiguous, 1)})
+fishing = true
+loot(ambiguous, {itemSlot(3476, ambiguous, 1)})
+fishing = false
+sample(2356, 3476, 2, 6)
+
+-- Auto-loot can close without OPENED. Shared objectives count a single attempt.
+local linkTongue = "|Hitem:3476:0|h[Tongue]|h"
+logIDs[2] = 900002
+objectives[900002] = {objective("item", linkTongue, 0, 2)}
+event("QUEST_LOG_UPDATE")
+flush()
+slots = {itemSlot(3476, ambiguous, 1)}
+event("LOOT_READY", true)
+event("LOOT_CLOSED")
+sample(2356, 3476, 3, 7)
+point(2356)
+assert(#lines == 5)
+
+-- A cleared slot can retain its index. Later populated slots can reveal a hit.
+local partial = corpse(2356, 8)
+units = {target = {guid=partial, dead=true}}
+slots = {itemSlot(3730, partial, 1)}
+event("LOOT_READY", true)
+slots = {{kind=0}, itemSlot(3476, partial, 1)}
+event("LOOT_READY", true)
+slots = {{kind=0}, {kind=0}}
+event("LOOT_OPENED", true, false)
+event("LOOT_CLOSED")
+sample(2356, 3476, 4, 8)
+
+-- Conflicting candidates across empty snapshots, bag loot, and stale auto-loot.
+units = {target={guid=corpse(2356, 9), dead=true}}
+slots = {}
+event("LOOT_READY", true)
+units.target.guid = corpse(2356, 10)
+event("LOOT_OPENED", true, false)
+event("LOOT_CLOSED")
+event("LOOT_OPENED", false, true)
+event("LOOT_CLOSED")
+slots = {itemSlot(3476, units.target.guid, 1)}
+event("LOOT_READY", true)
+now = now + 5
+event("LOOT_CLOSED")
+sample(2356, 3476, 4, 8)
+
+-- A cold slot link becomes available without losing slots. Logging out with the
+-- confirmed window still open saves the sample once, in either teardown order.
+local last = corpse(2356, 11)
+units = {mouseover = {guid=last, dead=true}}
+slots = {{kind=1, sources={last, 1}}}
+event("LOOT_READY", false)
+slots = {itemSlot(3476, last, 1)}
+event("LOOT_OPENED", false, false)
+event("PLAYER_LEAVING_WORLD")
+event("PLAYER_LOGOUT")
+sample(2356, 3476, 5, 9)
+
+-- Fresh character with the same quests has no personal discoveries or measurements.
+DropSenseHistory = nil
+ns = loadAddon()
+event("ADDON_LOADED", "DropSense")
+event("PLAYER_ENTERING_WORLD")
+flush()
+point(2356)
+assert(#lines == 1)
+point(2351)
+assert(lines[5] == personalLine(ns.noPersonal))
+
+-- A full quest can be marked complete after the loot window closes. Only the
+-- corpse that supplied the final item retains it, including after a UI reload.
+local earlier, final, other = corpse(3124, 201), corpse(3124, 202), corpse(3124, 203)
+logIDs, objectives = {789}, {[789]={objective("item", tail, 8, 10)}}
+event("QUEST_LOG_UPDATE")
+flush()
+loot(earlier, {itemSlot(4862, earlier, 1)})
+pointCorpse(final)
+assert(lines[3] == tail and lines[5] == personalLine("1/1 (100" .. ns.percentSign .. ")"))
+loot(final, {itemSlot(4862, final, 1), itemSlot(3730, other, 1)})
+C_QuestLog.IsComplete = function(id) return id == 789 end
+event("QUEST_LOG_UPDATE")
+flush()
+local finalLine = personalLine("2/3 (" .. (french and "66,7" or "66.7") .. ns.percentSign .. ")")
+assert(#lines == 6 and lines[3] == tail and lines[4] == observedLine(3124, 4862) and lines[5] == finalLine)
+for _, g in ipairs({earlier, other}) do
+    pointCorpse(g)
+    assert(#lines == 1)
+end
+point(3124)
+assert(#lines == 1)
+ns = loadAddon()
+event("ADDON_LOADED", "DropSense")
+event("PLAYER_ENTERING_WORLD")
+flush()
+pointCorpse(final)
+assert(#lines == 6 and lines[5] == finalLine)
+loot(final, {itemSlot(4862, final, 1)})
+sample(3124, 4862, 2, 3)
+
+-- A known item stays visible while auto-loot completes the quest. Closing the
+-- window replaces the pre-loot figure even if the pointer never moves.
+C_QuestLog.IsComplete = function() return false end
+objectives[789] = {objective("item", tail, 9, 10)}
+event("QUEST_LOG_UPDATE")
+flush()
+local nextFinal = corpse(3124, 204)
+pointCorpse(nextFinal)
+slots = {itemSlot(4862, nextFinal, 1)}
+event("LOOT_READY", true)
+event("LOOT_OPENED", true, false)
+objectives[789] = {objective("item", tail, 10, 10)}
+event("QUEST_LOG_UPDATE")
+flush()
+assert(lines[5] == finalLine)
+event("LOOT_CLOSED")
+assert(lines[5] == personalLine("3/4 (75" .. ns.percentSign .. ")"))
+pointCorpse(final)
+assert(lines[5] == finalLine, "the older final result keeps its original counts")
+
+-- Abandoning a quest after seeing an item must not pin it. Multiple sources
+-- offering the final item in one area-loot window must not be guessed apart.
+local d, e = corpse(3124, 205), corpse(3124, 206)
+objectives[789] = {objective("item", tail, 9, 10)}
+event("QUEST_LOG_UPDATE")
+flush()
+loot(d, {itemSlot(4862, d, 1)})
+objectives[789] = nil
+event("QUEST_REMOVED", 789)
+flush()
+pointCorpse(d)
+assert(#lines == 1)
+objectives[789] = {objective("item", tail, 9, 10)}
+event("QUEST_LOG_UPDATE")
+flush()
+loot(d, {itemSlot(4862, d, 1, e, 1)})
+objectives[789] = {objective("item", tail, 10, 10)}
+event("QUEST_LOG_UPDATE")
+flush()
+for _, g in ipairs({d, e}) do
+    pointCorpse(g)
+    assert(#lines == 1)
+end
+print("OK - " .. locale .. " - quest cache, live and corpse tooltips, loot attribution and persistence")

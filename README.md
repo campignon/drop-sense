@@ -1,10 +1,20 @@
-# DropSense 0.1.0
+# DropSense
 
-Hover over a living creature in World of Warcraft Forever to see which items it can drop for your active quests. The native tooltip shows each item you still need, the percentage of recorded Everloot windows that contained it, and the counts behind that percentage. If two quests require the same item, it appears once.
+Hover over a creature or its corpse in World of Warcraft Forever to see which items you still need from it. Each item appears once, even when two quests require it. **Everloot · All loot windows** shows how often the community saw it on that creature. **You · While needed** shows how often this character saw it while a quest still required it. Both lines appear without a modifier key.
 
 ## Installation
 
-Download **DropSense-0.1.0.zip** from the v0.1.0 release assets and extract it into `World of Warcraft/_forever_/Interface/AddOns/`. Check that `AddOns/DropSense/DropSense.toc` is in place, then type `/reload` in game. DropSense supports the English and French WoW Forever clients, interface 16001. [Release notes](docs/releases/v0.1.0.md)
+Extract the ZIP built from this checkout into `World of Warcraft/_forever_/Interface/AddOns/`. Check that `AddOns/DropSense/DropSense.toc` is in place, then type `/reload` in game. DropSense supports the English and French WoW Forever clients, interface 16001.
+
+## Your personal sample
+
+A newly killed creature shows the same rates it showed alive. When its loot window closes, its tooltip updates. A corpse counts once for each identifiable item you still needed when you opened its loot. A stack counts as one success, even if you leave it on the corpse.
+
+Once your active quests need no more copies, the item disappears from living creatures’ tooltips. You can still read the final rate on the corpse that supplied the item if DropSense can identify it. With area loot, that requires a single corpse to be the source of the item.
+
+An Everloot match appears on the first hover, even with an empty personal history. If Everloot has no rate for a creature and item, the first personal sighting establishes the match. For example, four eligible misses followed by one sighting give **Everloot · All loot windows — No data** and **You · While needed — 1/5 (20%)**. Until either source establishes the match, the tooltip stays as it was. A known pair with no personal sample shows **No personal loot windows**. Four observed misses on a known pair show **0/4 (0%)**.
+
+DropSense reads creature GUIDs from individual loot slots and snapshots objectives before auto-loot can complete them. It counts an empty loot window when it can identify a single lootable corpse. Unopened kills, ambiguous windows and unreadable loot are skipped. The history is saved per character on this computer across sessions. [Loot events](https://wowaddons.gg/forever-api/C_Loot) · [Loot sources by slot](https://warcraft.wiki.gg/wiki/API:GetLootSourceInfo)
 
 ## Loot data in this release
 
@@ -12,22 +22,22 @@ The ZIP covers **1,966 NPCs and 7,650 NPC/item pairs** from the Everloot snapsho
 
 For **Elixir of Suffering (496)**, the quest log asks for ten Gray Bear Tongues (3476) and one Creeper Ichor (3477).
 
-| NPC | Everloot observations | Tooltip for quest 496 |
+| NPC | Everloot observations | Tooltip for quest 496 with a fresh personal history |
 |---|---|---|
 | Elder Gray Bear (2356) | Three loot windows. Items 3702 (1/3), 3730 (2/3) and 11406 (1/3). | No tongue line. |
 | Giant Darkfang Spider (4415) | No entry in the bundled snapshot. | No ichor line. |
-| Gray Bear (2351) | Gray Bear Tongue in 13 of 38 loot windows. | **34.2% (13/38)** while you still need tongues. |
-| Vicious Gray Bear (2354) | Gray Bear Tongue in 5 of 34 loot windows. | **14.7% (5/34)** while you still need tongues. |
-| Forest Moss Creeper (2350) | Creeper Ichor in 2 of 22 loot windows. | **9.1% (2/22)** while you still need ichor. |
+| Gray Bear (2351) | Gray Bear Tongue in 13 of 38 loot windows. | **13/38 (34.2%)** while you still need tongues. |
+| Vicious Gray Bear (2354) | Gray Bear Tongue in 5 of 34 loot windows. | **5/34 (14.7%)** while you still need tongues. |
+| Forest Moss Creeper (2350) | Creeper Ichor in 2 of 22 loot windows. | **2/22 (9.1%)** while you still need ichor. |
 
 You can also test the first hover with either of these quests. [In-game validation checklist](docs/testing/manual-validation.md)
 
 | Quest | NPC and item | Expected rate in this release |
 |---|---|---|
-| Sting of the Scorpid (789) | Scorpid Worker (3124), Scorpid Worker Tail (4862) | **64.5% (20/31)** |
-| Souvenirs of Death (546) | Hillsbrad Peasant (2267), Hillsbrad Human Skull (3692) | **27.8% (20/72)** |
+| Sting of the Scorpid (789) | Scorpid Worker (3124), Scorpid Worker Tail (4862) | **20/31 (64.5%)** |
+| Souvenirs of Death (546) | Hillsbrad Peasant (2267), Hillsbrad Human Skull (3692) | **20/72 (27.8%)** |
 
-In **13/38**, the first number counts loot windows that contained the item, once per window. The second counts all eligible windows recorded for that creature, including those where the item did not drop. Everloot does not establish whether contributors still needed the item when it failed to drop, so the tooltip says **Quest loot · All loot windows**. It rounds the percentage and shows both counts exactly. [Everloot methodology](https://everloot.app/methodology) · [Data attribution and license](DropSense/Data/NOTICE.txt)
+In Everloot’s **13/38**, the first number counts loot windows that contained the item, once per window. The second counts all eligible windows recorded for that creature, including those where the item did not drop. Contributors may have been at different stages of the quest. [Everloot methodology](https://everloot.app/methodology) · [Data attribution and license](DropSense/Data/NOTICE.txt)
 
 ## How DropSense identifies items before the first drop
 
@@ -37,9 +47,7 @@ DropSense includes the requirements for **922 quests** from quest records in the
 
 When the quest log changes, DropSense checks that the quest is active and that all its objectives match the stored requirements. Distinct required quantities identify the items even if the objectives appear in a different order. DropSense keeps the items you still need and uses the quest log for their localized names. This works with an empty item cache.
 
-For other quests, DropSense can use an item link in the objective text or a required-item link whose name matches the objective exactly. Two items can share a name, so DropSense requires an item ID tied to the quest. Whether `GetQuestLogItemLink("required", …)` returns a usable link before the first drop still needs testing in Forever. [Quest log item link API](https://warcraft.wiki.gg/wiki/API_GetQuestLogItemLink)
-
-The Lua tests simulate the first hover and objective completion in English and French. Validation on a logged-in character is still pending. [In-game validation checklist](docs/testing/manual-validation.md)
+For an objective without a matching template, DropSense reads the item ID from a link in the objective text, if available. Otherwise, it accepts a link from `GetQuestLogItemLink("required", …)` only when the item name matches the objective. If neither provides a usable link, DropSense skips that objective. [How to inspect the links for an active quest](docs/testing/manual-validation.md#diagnose-a-missing-line-at-030)
 
 ## Update the data and build the ZIP
 
@@ -52,7 +60,7 @@ python scripts/package.py
 
 The importer follows Everloot’s `next` links to the last page, checks the totals and replaces the Lua table atomically. An HTTP error, an `unreachable` response, a snapshot that changes during import or a missing page leaves the previous file intact. The packaging script includes the files listed in the TOC and the data notice. [Everloot API reference](https://everloot.app/docs/api/rollups-drops)
 
-The quest-to-item table is included in the ZIP. To regenerate it from the quest cache for the same client build, run `python scripts/read_quest_items.py "path/to/questcache.wdb"`. Coverage depends on which quest records that cache contains. The extractor accepts quests whose objectives are all supported collection objectives with distinct required quantities. All loot observations come from Everloot.
+The quest-to-item table is included in the ZIP. To regenerate it from the quest cache for the same client build, run `python scripts/read_quest_items.py "path/to/questcache.wdb"`. Coverage depends on which quest records that cache contains. The extractor accepts quests whose objectives are all supported collection objectives with distinct required quantities. Everloot supplies all bundled loot observations.
 
 ## Tests
 

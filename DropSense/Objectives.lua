@@ -2,6 +2,7 @@ local _, ns = ...
 ns.needed = {}
 
 local knownQuests = {}
+local priorNeeds = {}
 local checkedCollapsed = false
 
 local function cleanName(text)
@@ -64,25 +65,37 @@ local function resolve(questID, itemIndex, objective, templateItem)
     end
 end
 
-local function readQuest(questID, needed)
+local function readQuest(questID, needed, previous, completed)
     local complete, failed = C_QuestLog.IsComplete(questID), C_QuestLog.IsFailed(questID)
-    if not canaccessallvalues(complete, failed) or complete or failed then return end
+    if not canaccessallvalues(complete, failed) or failed then return end
+    if complete then
+        if previous then
+            for item in pairs(previous) do completed[item] = true end
+        end
+        return
+    end
     local objectives = C_QuestLog.GetQuestObjectives(questID)
     if not ns.readableTable(objectives) then return end
     local template = matchTemplate(questID, objectives)
     local itemIndex = 0
+    local questNeeds = {}
     for i, objective in ipairs(objectives) do
         if not ns.readableTable(objective) or not canaccessvalue(objective.type) then return end
         if objective.type == "item" then
             itemIndex = itemIndex + 1
             local have, want, done = objective.numFulfilled, objective.numRequired, objective.finished
-            if canaccessallvalues(have, want, done) and done == false
-                and type(have) == "number" and type(want) == "number" and have >= 0 and have < want then
+            if canaccessallvalues(have, want, done) and type(have) == "number"
+                and type(want) == "number" and have >= 0 and want > 0 then
                 local id, name = resolve(questID, itemIndex, objective, template and template[i])
-                if id and name then needed[id] = name end
+                if id and name and done == false and have < want then
+                    needed[id], questNeeds[id] = name, true
+                elseif id and previous and previous[id] and (done == true or have >= want) then
+                    completed[id] = true
+                end
             end
         end
     end
+    return questNeeds
 end
 
 function ns.rememberQuest(questID)
@@ -108,14 +121,18 @@ function ns.refreshObjectives()
             if canaccessvalue(active) and active then ns.rememberQuest(id) end
         end
     end
-    local needed = {}
+    local needed, completed = {}, {}
     for questID in pairs(knownQuests) do
         local active = C_QuestLog.IsOnQuest(questID)
         if canaccessvalue(active) and active then
-            readQuest(questID, needed)
+            priorNeeds[questID] = readQuest(questID, needed, priorNeeds[questID], completed)
         else
-            knownQuests[questID] = nil
+            knownQuests[questID], priorNeeds[questID] = nil, nil
         end
+    end
+    -- Another active quest may still need the same item.
+    for item in pairs(completed) do
+        if not needed[item] then ns.noteLootCompletion(item) end
     end
     for id, name in pairs(needed) do
         if ns.needed[id] ~= name then

@@ -1,28 +1,34 @@
 # Manual validation in WoW Forever
 
-The expected rates and counts below use the December 9, 2026 Everloot snapshot bundled with DropSense 0.1.0. [Bundled Everloot observations](../../DropSense/Data/Drops.lua)
+The expected community rates below use the December 9, 2026 Everloot snapshot in this checkout. Use a character with no DropSense history for the initial personal counts. [Bundled Everloot observations](../../DropSense/Data/Drops.lua)
 
 ## First hover in Durotar
 
 - [ ] Accept **Sting of the Scorpid (789)** from Gornek in Durotar. Check that the quest log shows **0/10** tails.
-- [ ] Before combat, hover over a living **Scorpid Worker (3124)** without holding a modifier key. With this release, the English tooltip should show **Scorpid Worker Tail — 64.5% (20/31)**. On a French client, expect **Queue de scorpide ouvrier — 64,5 % (20/31)**. Move the pointer away and back twice. The tail should appear once on each hover.
-- [ ] Repeat at **1/10** and again at **10/10**, before turning in the quest. At 1/10, the tooltip should still show **20/31**. At 10/10, the tail line should disappear.
+- [ ] Before combat, hover over a living **Scorpid Worker (3124)** without holding a modifier key. Under **Scorpid Worker Tail**, expect **20/31 (64.5%)** and **No personal loot windows**. In French, expect **20/31 (64,5 %)** and **Aucune fouille personnelle**. Move the pointer away and back twice. The tail should appear once on each hover.
+- [ ] With auto-loot off, kill one worker. Before opening its loot, hover over the corpse twice. Expect the same two lines as on the living worker. Open and close its loot and hover over the same corpse. Expect **1/1 (100%)** if a tail appeared or **0/1 (0%)** after an identifiable miss. Leave an item on the corpse if possible, reopen it and check that the denominator stays the same.
+- [ ] Repeat with auto-loot enabled. At **9/10**, loot one worker at a time and note your personal counts before each loot. When the tenth tail drops, keep the quest in the log. On that corpse, both personal counts should have increased by one and the Everloot rate should still be **20/31**. Check that the tail is absent on another living worker and on an earlier corpse. If the final corpse is still present after `/reload`, its tooltip should still show the same result.
 
 The client record for quest 789 identifies the required item as 4862. [Quest 789](https://questing.wiki/wow-forever/quests/789/)
 
 ## Bear tongues and creeper ichor
 
-- [ ] Accept **Elixir of Suffering (496)** from Apothecary Lydon in Tarren Mill. With **0/10** tongues and **0/1** ichor, hover over a living **Gray Bear (2351)**. The tongue line should show **34.2% (13/38)**. On a **Forest Moss Creeper (2350)**, the ichor line should show **9.1% (2/22)**.
-- [ ] Hover over an **Elder Gray Bear (2356)** and then a **Giant Darkfang Spider (4415)**. Neither tooltip should show a line for this quest.
+- [ ] Accept **Elixir of Suffering (496)** from Apothecary Lydon in Tarren Mill. With **0/10** tongues and **0/1** ichor, hover over a living **Gray Bear (2351)**. The community tongue rate should show **13/38 (34.2%)**. On a **Forest Moss Creeper (2350)**, the ichor rate should show **2/22 (9.1%)**.
+- [ ] On a fresh history, hover over an **Elder Gray Bear (2356)** and a **Giant Darkfang Spider (4415)**. Neither should show a line for this quest. For a discovery test, loot Elder Gray Bears while you still need tongues. Track distinct identifiable corpses. If a tongue appears, close the loot and hover over that corpse. Expect **No data** for Everloot and **1/N** for your sample, including earlier misses. If you still need tongues, check for the same lines on the next living Elder Gray Bear.
 - [ ] Collect all **10/10** tongues and hover over another Gray Bear. The tongue line should disappear. If you still need the ichor, its line should still appear on a Forest Moss Creeper.
 
 ## Hillsbrad Human Skulls
 
 - [ ] On a Horde character eligible for **Souvenirs of Death (546)**, accept the quest from Deathguard Samsa in Tarren Mill. Check that the log shows **0/30** skulls, then close it. Keep modifier keys released for the first hover.
-- [ ] Before combat or looting, hover over a living **Hillsbrad Peasant (2267)** at Hillsbrad Fields. With this release, the English tooltip should show **Hillsbrad Human Skull — 27.8% (20/72)**. On a French client, expect **Crâne d'humain d'Hillsbrad — 27,8 % (20/72)**. Move the pointer away and back twice. Check for exactly one skull line each time.
+- [ ] Before combat or looting, hover over a living **Hillsbrad Peasant (2267)** at Hillsbrad Fields. Under **Hillsbrad Human Skull**, expect **20/72 (27.8%)** for Everloot. In French, expect **20/72 (27,8 %)**. Move the pointer away and back twice. Check for exactly one skull name each time.
 - [ ] After the first skull, check that the log shows **1/30** and the peasant tooltip still shows **20/72**. At **30/30**, keep the quest in your log and hover over another living peasant. The skull line should disappear. If no other objective matches, only the native tooltip lines should remain.
 
 The quest requires 30 Hillsbrad Human Skulls. [Quest objective and giver](https://www.wowhead.com/forever/quest=546/souvenirs-of-death)
+
+## Empty and unrelated loot windows
+
+- [ ] Open a genuinely empty corpse window with a single dead lootable creature under the pointer and targeted. If the client still exposes its GUID and marks it lootable, the personal denominator should increase by one. A kill without an observed loot window should leave it unchanged.
+- [ ] Repeat with two different lootable corpses under the pointer and target while the slotless window opens. Check that neither receives a miss. Try opening a bag, fishing and skinning beside a corpse. These actions should leave its personal counts unchanged.
 
 ## Diagnose a missing line at 0/30
 
