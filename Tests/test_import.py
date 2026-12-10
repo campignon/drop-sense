@@ -1,9 +1,13 @@
 import copy
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
+from unittest.mock import Mock, call, patch
+from urllib.error import HTTPError
 
-from scripts.update_drops import FIRST, update
+from scripts.update_drops import FIRST, SnapshotChanged, update
 
 
 class ImportTest(unittest.TestCase):
@@ -40,17 +44,53 @@ class ImportTest(unittest.TestCase):
         self.assertIn("[11]={1,12,1}", self.output.read_text())
         self.assertNotIn("4415", self.output.read_text())
 
+    def test_snapshot_change_restarts_with_fresh_pages(self):
+        first, second = self.pages
+        stamp = "2026-11-30T12:10:00Z"
+        new_first = dict(first, dataAsOf=stamp, rates=[
+            {"sourceNpcId": 20, "itemId": 21, "kills": 4, "drops": 2}, first["rates"][1]])
+        new_second = dict(second, dataAsOf=stamp)
+        read = Mock(side_effect=[first, new_second, new_first, new_second])
+        diagnostics = io.StringIO()
+        with redirect_stderr(diagnostics):
+            creatures, measured, actual_stamp = update(self.output, read)
+        page_two = "https://everloot.app" + self.next
+        self.assertEqual(read.call_args_list, [call(FIRST), call(page_two)] * 2)
+        self.assertIn("offset 2 (dataAsOf:", diagnostics.getvalue())
+        self.assertEqual((creatures, measured, actual_stamp),
+                         ({20: (4, {21: 2}), 13: (100, {15: 3})}, {4415: 3}, stamp))
+        self.assertNotIn("[11]=", self.output.read_text())
+        self.assertIn(stamp, self.output.read_text())
+
+    def test_repeated_snapshot_change_preserves_previous_database(self):
+        self.pages[1].update(total=5, totalRates=4)
+        read = Mock(wraps=self.fetch)
+        with redirect_stderr(io.StringIO()), self.assertRaisesRegex(SnapshotChanged, "totalRates: 3 -> 4"):
+            update(self.output, read)
+        self.assertEqual(read.call_count, 4)
+        self.assertEqual(self.output.read_bytes(), b"previous")
+
+    def test_rate_limit_reports_retry_after_without_restarting(self):
+        error = HTTPError(FIRST, 429, "Too Many Requests", {"Retry-After": "120"}, None)
+        with patch("scripts.update_drops.urlopen", side_effect=error) as request:
+            with self.assertRaisesRegex(OSError, "HTTP 429.*Retry in 120 seconds"):
+                update(self.output)
+        request.assert_called_once()
+        self.assertEqual(self.output.read_bytes(), b"previous")
+
     def test_failure_after_first_page_preserves_bytes(self):
         for change in ({"unreachable": True}, {"stats": {"unreachable": True}},
-                       {"total": 3}, {"dataAsOf": "different"}, {"offset": 1},
+                       {"offset": 1},
                        {"rates": []}, {"next": FIRST},
                        {"rates": [{"sourceNpcId": 11, "itemId": 12, "kills": 1, "drops": 1}]},
                        {"rates": [{"sourceNpcId": 11, "itemId": 99, "kills": 1, "drops": 2}]}):
             with self.subTest(change=change):
                 original = self.pages[1]
                 self.pages[1] = dict(original, **change)
+                read = Mock(wraps=self.fetch)
                 with self.assertRaises(ValueError):
-                    update(self.output, self.fetch)
+                    update(self.output, read)
+                self.assertEqual(read.call_count, 2)
                 self.assertEqual(self.output.read_bytes(), b"previous")
                 self.pages[1] = original
 

@@ -58,7 +58,9 @@ python scripts/update_drops.py
 python scripts/package.py
 ```
 
-The importer follows Everloot’s `next` links to the last page, checks the totals and replaces the Lua table atomically. An HTTP error, an `unreachable` response, a snapshot that changes during import or a missing page leaves the previous file intact. The packaging script includes the files listed in the TOC and the data notice. [Everloot API reference](https://everloot.app/docs/api/rollups-drops)
+The importer follows Everloot’s `next` links and replaces the Lua table only after it verifies the last page and the totals. If the snapshot date, totals or attribution change between pages, it reports which fields changed, discards the partial download and starts once more from page one. If the second attempt also spans two snapshots, run the command again later. An incomplete import, an HTTP error or an `unreachable` response leaves the previous file intact. On HTTP 429, the importer prints the retry delay if Everloot supplies one. [Everloot API reference](https://everloot.app/docs/api/rollups-drops)
+
+The packaging script includes the files listed in the TOC and the data notice.
 
 The quest-to-item table is included in the ZIP. To regenerate it from the quest cache for the same client build, run `python scripts/read_quest_items.py "path/to/questcache.wdb"`. Coverage depends on which quest records that cache contains. The extractor accepts quests whose objectives are all supported collection objectives with distinct required quantities. Everloot supplies all bundled loot observations.
 

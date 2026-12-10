@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 
@@ -15,10 +16,22 @@ FIRST = ENDPOINT + "?limit=500"
 AUDIT_NPCS = (2356, 4415)
 
 
+class SnapshotChanged(ValueError):
+    """Two pages describe different revisions of the rollup."""
+
+
 def fetch(url):
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "DropSense/0.1.0"})
-    with urlopen(request, timeout=30) as response:
-        return json.load(response)
+    request = Request(url, headers={"Accept": "application/json", "User-Agent": "DropSense/0.1.0",
+                                    "Cache-Control": "no-cache"})
+    try:
+        with urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except HTTPError as error:
+        if error.code != 429:
+            raise
+        delay = error.headers.get("Retry-After", "")
+        advice = f"Retry in {delay} seconds." if delay.isdecimal() else "Retry later."
+        raise OSError(f"Everloot rate limit reached (HTTP 429). {advice}") from error
 
 
 def integer(value, minimum=0):
@@ -53,9 +66,11 @@ def download(read):
         if "CC BY-SA 4.0" not in credit:
             raise ValueError("unexpected data licence")
         stamp = comment(page["dataAsOf"]) if page["dataAsOf"] is not None else "undated"
-        signature = (total, rate_total, stamp, credit)
+        signature = {"dataAsOf": stamp, "total": total, "totalRates": rate_total, "credit": credit}
         if snapshot is not None and snapshot != signature:
-            raise ValueError("snapshot changed during pagination; retry the import")
+            changes = ", ".join(f"{key}: {snapshot[key]!r} -> {value!r}"
+                                for key, value in signature.items() if snapshot[key] != value)
+            raise SnapshotChanged(f"Everloot snapshot changed at offset {offset} ({changes}).")
         snapshot = signature
         for row in rates:
             npc = row.get("sourceNpcId")
@@ -87,7 +102,11 @@ def download(read):
 
 
 def update(output=OUTPUT, read=fetch):
-    creatures, measured, stamp, credit = download(read)
+    try:
+        creatures, measured, stamp, credit = download(read)
+    except SnapshotChanged as error:
+        print(f"{error} Discarding these pages and restarting once from page 1.", file=sys.stderr)
+        creatures, measured, stamp, credit = download(read)
     lines = [f"-- {credit}", f"-- {FIRST} | dataAsOf: {stamp}",
              "-- Layout: windows, itemID, windowsWithItem, ...", "local _, ns = ...", "ns.drops = {"]
     for npc, (windows, items) in sorted(creatures.items()):
