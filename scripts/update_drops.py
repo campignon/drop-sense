@@ -1,7 +1,10 @@
 """Rebuild the bundled Lua table from a complete public Everloot rollup."""
 import json
 import os
+import re
+import shlex
 import sys
+from functools import partial
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
@@ -20,13 +23,39 @@ class SnapshotChanged(ValueError):
     """Two pages describe different revisions of the rollup."""
 
 
-def fetch(url):
+def read_api_key():
+    key = os.environ.get("EVERLOOT_API_KEY")
+    if key is None:
+        try:
+            lines = (ROOT / ".env").read_text(encoding="utf-8-sig").splitlines()
+        except FileNotFoundError:
+            return ""
+        key = ""
+        for line in lines:
+            name, separator, value = line.partition("=")
+            if separator and name.strip() == "EVERLOOT_API_KEY":
+                words = shlex.split(value, comments=True)
+                if len(words) > 1:
+                    raise ValueError("Expected one token for EVERLOOT_API_KEY in .env.")
+                key = words[0] if words else ""
+    key = key.strip()
+    if key and not re.fullmatch(r"[!-~]+", key):
+        raise ValueError("Invalid EVERLOOT_API_KEY. Expected a single ASCII token without whitespace.")
+    return key
+
+
+def fetch(url, api_key=""):
     request = Request(url, headers={"Accept": "application/json", "User-Agent": "DropSense/0.1.0",
                                     "Cache-Control": "no-cache"})
+    if api_key:
+        # urllib drops this header on redirects. Each validated next page gets its own request.
+        request.add_unredirected_header("Authorization", f"Bearer {api_key}")
     try:
         with urlopen(request, timeout=30) as response:
             return json.load(response)
     except HTTPError as error:
+        if api_key and error.code in (401, 403):
+            raise OSError(f"Everloot denied access (HTTP {error.code}). Check EVERLOOT_API_KEY.") from None
         if error.code != 429:
             raise
         delay = error.headers.get("Retry-After", "")
@@ -46,10 +75,10 @@ def comment(value):
     return value
 
 
-def download(read):
+def download(read, first=FIRST):
     creatures, measured = {}, {}
     offset, rates_read = 0, 0
-    url, snapshot = FIRST, None
+    url, snapshot = first, None
     seen_urls = set()
     while True:
         if url in seen_urls or urlsplit(url)._replace(query="", fragment="").geturl() != ENDPOINT:
@@ -101,12 +130,16 @@ def download(read):
         url = urljoin(url, following)
 
 
-def update(output=OUTPUT, read=fetch):
+def update(output=OUTPUT, read=None):
+    api_key = read_api_key()
+    first = ENDPOINT + "?limit=5000" if api_key else FIRST
+    if read is None:
+        read = partial(fetch, api_key=api_key)
     try:
-        creatures, measured, stamp, credit = download(read)
+        creatures, measured, stamp, credit = download(read, first)
     except SnapshotChanged as error:
         print(f"{error} Discarding these pages and restarting once from page 1.", file=sys.stderr)
-        creatures, measured, stamp, credit = download(read)
+        creatures, measured, stamp, credit = download(read, first)
     lines = [f"-- {credit}", f"-- {FIRST} | dataAsOf: {stamp}",
              "-- Layout: windows, itemID, windowsWithItem, ...", "local _, ns = ...", "ns.drops = {"]
     for npc, (windows, items) in sorted(creatures.items()):

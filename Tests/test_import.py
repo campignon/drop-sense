@@ -1,17 +1,23 @@
 import copy
 import io
+import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler
 
-from scripts.update_drops import FIRST, SnapshotChanged, update
+from scripts.update_drops import ENDPOINT, FIRST, SnapshotChanged, read_api_key, update
 
 
 class ImportTest(unittest.TestCase):
     def setUp(self):
+        environment = patch.dict(os.environ, {"EVERLOOT_API_KEY": ""})
+        environment.start()
+        self.addCleanup(environment.stop)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.output = Path(directory.name) / "Drops.lua"
@@ -43,6 +49,68 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(measured, {4415: 3})
         self.assertIn("[11]={1,12,1}", self.output.read_text())
         self.assertNotIn("4415", self.output.read_text())
+
+    def test_dotenv_key_is_used_for_the_import(self):
+        del os.environ["EVERLOOT_API_KEY"]
+        dotenv = self.output.parent / ".env"
+        dotenv.write_text('# Local settings\nOTHER=unused\nEVERLOOT_API_KEY="test-only-token" # local\n',
+                          encoding="utf-8-sig")
+        responses = [io.BytesIO(json.dumps(page).encode()) for page in self.pages]
+        with patch("scripts.update_drops.ROOT", dotenv.parent):
+            with patch("scripts.update_drops.urlopen", side_effect=responses) as http:
+                update(self.output)
+        requests = [entry.args[0] for entry in http.call_args_list]
+        self.assertEqual(requests[0].full_url, ENDPOINT + "?limit=5000")
+        self.assertTrue(all(req.get_header("Authorization") == "Bearer test-only-token" for req in requests))
+        self.assertNotIn("test-only-token", self.output.read_text())
+        self.assertNotIn("EVERLOOT_API_KEY", os.environ)
+
+    def test_dotenv_is_optional_and_environment_has_priority(self):
+        del os.environ["EVERLOOT_API_KEY"]
+        dotenv = self.output.parent / ".env"
+        with patch("scripts.update_drops.ROOT", dotenv.parent):
+            self.assertEqual(read_api_key(), "")
+            dotenv.write_text("EVERLOOT_API_KEY=\n", encoding="utf-8")
+            self.assertEqual(read_api_key(), "")
+            dotenv.write_text("EVERLOOT_API_KEY=file-token\n", encoding="utf-8")
+            self.assertEqual(read_api_key(), "file-token")
+            for value in ("environment-token", ""):
+                with patch.dict(os.environ, {"EVERLOOT_API_KEY": value}):
+                    self.assertEqual(read_api_key(), value)
+
+    def test_api_key_changes_requests_but_not_exported_data(self):
+        outputs = []
+        token = "test-only-token"
+        for key, limit in [("", 500), (token, 5000)]:
+            with self.subTest(limit=limit):
+                second_url = f"{ENDPOINT}?limit={limit}&offset=2"
+                pages = [dict(self.pages[0], next=second_url), self.pages[1]]
+                responses = [io.BytesIO(json.dumps(page).encode()) for page in pages]
+                with patch.dict(os.environ, {"EVERLOOT_API_KEY": key}):
+                    with patch("scripts.update_drops.urlopen", side_effect=responses) as http:
+                        update(self.output)
+                requests = [entry.args[0] for entry in http.call_args_list]
+                self.assertEqual([req.full_url for req in requests], [f"{ENDPOINT}?limit={limit}", second_url])
+                for req in requests:
+                    self.assertEqual(req.get_header("Authorization"), f"Bearer {key}" if key else None)
+                    redirect = HTTPRedirectHandler().redirect_request(req, None, 302, "", {}, "https://example.org/")
+                    self.assertIsNone(redirect.get_header("Authorization"))
+                outputs.append(self.output.read_bytes())
+        self.assertEqual(outputs[0], outputs[1])
+        self.assertNotIn(token.encode(), outputs[1])
+
+    def test_invalid_key_errors_preserve_data_and_omit_the_key(self):
+        for key, status in [("test-only-token\ninvalid", None), ("test-only-token", 401)]:
+            with self.subTest(status=status), patch.dict(os.environ, {"EVERLOOT_API_KEY": key}):
+                with patch("scripts.update_drops.urlopen") as http:
+                    if status:
+                        http.side_effect = HTTPError(FIRST, status, "Unauthorized", {}, None)
+                    with self.assertRaises((ValueError, OSError)) as caught:
+                        update(self.output)
+                    self.assertEqual(http.call_count, 1 if status else 0)
+                self.assertIn("EVERLOOT_API_KEY", str(caught.exception))
+                self.assertNotIn("test-only-token", str(caught.exception))
+                self.assertEqual(self.output.read_bytes(), b"previous")
 
     def test_snapshot_change_restarts_with_fresh_pages(self):
         first, second = self.pages

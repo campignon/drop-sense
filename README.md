@@ -58,6 +58,10 @@ python scripts/update_drops.py
 python scripts/package.py
 ```
 
+For regular imports, copy `.env.example` to `.env` in the repository root and paste your free Everloot key after `EVERLOOT_API_KEY=`. Git ignores this local file. Only the offline importer reads it. [Example file](.env.example) · [Everloot API keys](https://everloot.app/docs/api/keys)
+
+The importer requests 5,000 rows per page with a key or 500 anonymously. For automation, set the `EVERLOOT_API_KEY` environment variable. It takes precedence over `.env`, including when explicitly set to an empty value for anonymous access.
+
 The importer follows Everloot’s `next` links and replaces the Lua table only after it verifies the last page and the totals. If the snapshot date, totals or attribution change between pages, it reports which fields changed, discards the partial download and starts once more from page one. If the second attempt also spans two snapshots, run the command again later. An incomplete import, an HTTP error or an `unreachable` response leaves the previous file intact. On HTTP 429, the importer prints the retry delay if Everloot supplies one. [Everloot API reference](https://everloot.app/docs/api/rollups-drops)
 
 The packaging script includes the files listed in the TOC and the data notice.
