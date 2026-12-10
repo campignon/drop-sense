@@ -45,7 +45,7 @@ def read_api_key():
 
 
 def fetch(url, api_key=""):
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "DropSense/0.1.0",
+    request = Request(url, headers={"Accept": "application/json", "User-Agent": "DropSense/0.2.0",
                                     "Cache-Control": "no-cache"})
     if api_key:
         # urllib drops this header on redirects. Each validated next page gets its own request.

@@ -1,10 +1,10 @@
-# DropSense
+# DropSense 0.2.0
 
 Hover over a creature or its corpse in World of Warcraft Forever to see which items you still need from it. Each item appears once, even when two quests require it. **Everloot · All loot windows** shows how often the community saw it on that creature. **You · While needed** shows how often this character saw it while a quest still required it. Both lines appear without a modifier key.
 
 ## Installation
 
-Extract the ZIP built from this checkout into `World of Warcraft/_forever_/Interface/AddOns/`. Check that `AddOns/DropSense/DropSense.toc` is in place, then type `/reload` in game. DropSense supports the English and French WoW Forever clients, interface 16001.
+Extract **DropSense-0.2.0.zip** into `World of Warcraft/_forever_/Interface/AddOns/`. Check that `AddOns/DropSense/DropSense.toc` is in place, then type `/reload` in game. DropSense supports the English and French WoW Forever clients, interface 16001. [Release notes](docs/releases/v0.2.0.md)
 
 ## Your personal sample
 

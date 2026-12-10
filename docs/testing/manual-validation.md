@@ -1,6 +1,6 @@
 # Manual validation in WoW Forever
 
-The expected community rates below use the December 10, 2026 Everloot snapshot in this checkout. Use a character with no DropSense history for the initial personal counts. [Bundled Everloot observations](../../DropSense/Data/Drops.lua)
+The expected community rates below use the December 10, 2026 Everloot snapshot bundled with DropSense 0.2.0. Use a character with no DropSense history for the initial personal counts. [Bundled Everloot observations](../../DropSense/Data/Drops.lua)
 
 ## First hover in Durotar
 
