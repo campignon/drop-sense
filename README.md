@@ -18,7 +18,7 @@ DropSense reads creature GUIDs from individual loot slots and snapshots objectiv
 
 ## Loot data in this release
 
-The ZIP covers **1,966 NPCs and 7,650 NPC/item pairs** from the Everloot snapshot for **December 9, 2026 at 04:41 UTC**. An NPC counts toward coverage if at least one loot window for that NPC contained an observed item. [Everloot drop feed](https://everloot.app/api/rollups/drops?limit=500)
+The ZIP covers **2,000 NPCs and 7,889 NPC/item pairs** from the Everloot snapshot for **December 10, 2026 at 05:31 UTC**. An NPC counts toward coverage if at least one loot window for that NPC contained an observed item. [Everloot drop feed](https://everloot.app/api/rollups/drops?limit=500)
 
 For **Elixir of Suffering (496)**, the quest log asks for ten Gray Bear Tongues (3476) and one Creeper Ichor (3477).
 
@@ -26,9 +26,9 @@ For **Elixir of Suffering (496)**, the quest log asks for ten Gray Bear Tongues 
 |---|---|---|
 | Elder Gray Bear (2356) | Three loot windows. Items 3702 (1/3), 3730 (2/3) and 11406 (1/3). | No tongue line. |
 | Giant Darkfang Spider (4415) | No entry in the bundled snapshot. | No ichor line. |
-| Gray Bear (2351) | Gray Bear Tongue in 13 of 38 loot windows. | **13/38 (34.2%)** while you still need tongues. |
+| Gray Bear (2351) | Gray Bear Tongue in 13 of 41 loot windows. | **13/41 (31.7%)** while you still need tongues. |
 | Vicious Gray Bear (2354) | Gray Bear Tongue in 5 of 34 loot windows. | **5/34 (14.7%)** while you still need tongues. |
-| Forest Moss Creeper (2350) | Creeper Ichor in 2 of 22 loot windows. | **2/22 (9.1%)** while you still need ichor. |
+| Forest Moss Creeper (2350) | Creeper Ichor in 2 of 25 loot windows. | **2/25 (8%)** while you still need ichor. |
 
 You can also test the first hover with either of these quests. [In-game validation checklist](docs/testing/manual-validation.md)
 
@@ -37,7 +37,7 @@ You can also test the first hover with either of these quests. [In-game validati
 | Sting of the Scorpid (789) | Scorpid Worker (3124), Scorpid Worker Tail (4862) | **20/31 (64.5%)** |
 | Souvenirs of Death (546) | Hillsbrad Peasant (2267), Hillsbrad Human Skull (3692) | **20/72 (27.8%)** |
 
-In Everloot’s **13/38**, the first number counts loot windows that contained the item, once per window. The second counts all eligible windows recorded for that creature, including those where the item did not drop. Contributors may have been at different stages of the quest. [Everloot methodology](https://everloot.app/methodology) · [Data attribution and license](DropSense/Data/NOTICE.txt)
+In Everloot’s **13/41**, the first number counts loot windows that contained the item, once per window. The second counts all eligible windows recorded for that creature, including those where the item did not drop. Contributors may have been at different stages of the quest. [Everloot methodology](https://everloot.app/methodology) · [Data attribution and license](DropSense/Data/NOTICE.txt)
 
 ## How DropSense identifies items before the first drop
 

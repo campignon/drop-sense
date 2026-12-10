@@ -1,6 +1,6 @@
 # Manual validation in WoW Forever
 
-The expected community rates below use the December 9, 2026 Everloot snapshot in this checkout. Use a character with no DropSense history for the initial personal counts. [Bundled Everloot observations](../../DropSense/Data/Drops.lua)
+The expected community rates below use the December 10, 2026 Everloot snapshot in this checkout. Use a character with no DropSense history for the initial personal counts. [Bundled Everloot observations](../../DropSense/Data/Drops.lua)
 
 ## First hover in Durotar
 
@@ -13,7 +13,7 @@ The client record for quest 789 identifies the required item as 4862. [Quest 789
 
 ## Bear tongues and creeper ichor
 
-- [ ] Accept **Elixir of Suffering (496)** from Apothecary Lydon in Tarren Mill. With **0/10** tongues and **0/1** ichor, hover over a living **Gray Bear (2351)**. The community tongue rate should show **13/38 (34.2%)**. On a **Forest Moss Creeper (2350)**, the ichor rate should show **2/22 (9.1%)**.
+- [ ] Accept **Elixir of Suffering (496)** from Apothecary Lydon in Tarren Mill. With **0/10** tongues and **0/1** ichor, hover over a living **Gray Bear (2351)**. The community tongue rate should show **13/41 (31.7%)**. On a **Forest Moss Creeper (2350)**, the ichor rate should show **2/25 (8%)**.
 - [ ] On a fresh history, hover over an **Elder Gray Bear (2356)** and a **Giant Darkfang Spider (4415)**. Neither should show a line for this quest. For a discovery test, loot Elder Gray Bears while you still need tongues. Track distinct identifiable corpses. If a tongue appears, close the loot and hover over that corpse. Expect **No data** for Everloot and **1/N** for your sample, including earlier misses. If you still need tongues, check for the same lines on the next living Elder Gray Bear.
 - [ ] Collect all **10/10** tongues and hover over another Gray Bear. The tongue line should disappear. If you still need the ichor, its line should still appear on a Forest Moss Creeper.
 
