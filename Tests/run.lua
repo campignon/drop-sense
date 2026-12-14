@@ -3,6 +3,8 @@ local locale = arg[1] or "frFR"
 local french = locale == "frFR"
 local skull = french and "Crâne d'humain d'Hillsbrad" or "Hillsbrad Human Skull"
 function GetLocale() return locale end
+local shifted = false
+function IsShiftKeyDown() return shifted end
 local secret = {}
 function canaccessvalue(value) return value ~= secret end
 function canaccesstable(value) return value ~= secret end
@@ -54,6 +56,7 @@ GameTooltip = {
     GetProcessingTooltipInfo = function() return info end,
     GetPrimaryTooltipInfo = function() return info end,
     GetPrimaryTooltipData = function() return data end,
+    HookScript = function(tip, script, callback) assert(script == "OnHide"); tip.onHide = callback end,
     AddLine = function(_, text) lines[#lines+1] = text end,
     AddDoubleLine = function(_, label, value) lines[#lines+1] = label .. " | " .. value end,
 }
@@ -518,4 +521,108 @@ for _, g in ipairs({d, e}) do
     pointCorpse(g)
     assert(#lines == 1)
 end
-print("OK - " .. locale .. " - quest cache, live and corpse tooltips, loot attribution and persistence")
+-- Show all 32 other items at once, including a cold name and tied rates.
+-- These mock observations only live in this test process.
+local fixture, small = 900112, 900113
+local row = {100, 4862, 60}
+for id = 101, 132 do
+    row[#row + 1] = id
+    row[#row + 1] = id == 132 and 40 or 1
+end
+ns.drops[fixture], ns.drops[small] = row, {3, 132, 2}
+local names = {}
+for id = 101, 131 do names[id] = "Name " .. id end
+local nameReads, nameRequests = 0, {}
+C_Item = {
+    IsItemDataCachedByID = function(id) nameReads = nameReads + 1; return names[id] ~= nil end,
+    GetItemNameByID = function(id) return assert(names[id]) end,
+    RequestLoadItemDataByID = function(id)
+        nameRequests[id] = (nameRequests[id] or 0) + 1
+    end,
+}
+local function key(keyName, pressed)
+    if keyName == "LSHIFT" or keyName == "RSHIFT" then shifted = pressed end
+    event("MODIFIER_STATE_CHANGED", keyName, pressed and 1 or 0)
+end
+local function otherLine(label, hits, total)
+    return label .. " | " .. hits .. "/" .. total .. " (" .. math.floor(hits * 100 / total) .. ns.percentSign .. ")"
+end
+objectives[789] = {objective("item", tail, 0, 10)}
+event("QUEST_LOG_UPDATE")
+flush()
+point(fixture)
+local questLines = table.concat(lines, "\n")
+local questReads = reads
+assert(#lines == 6 and nameReads == 0 and not next(nameRequests))
+key("LSHIFT", true)
+assert(#lines == 39 and lines[3] == tail and lines[6] == ns.otherHeader)
+assert(lines[7] == otherLine(ns.itemByID:format(132), 40, 100))
+for id = 101, 131 do assert(lines[8 + id - 101] == otherLine(names[id], 1, 100)) end
+assert(nameReads == 32 and lines[39] == ns.credit)
+for id, count in pairs(nameRequests) do assert(id == 132 and count == 1) end
+assert(nameRequests[132] == 1, "Shift must request the missing name from WoW")
+for i = 1, 25 do hover() end
+assert(nameRequests[132] == 1, "repeated hovers must share a pending load")
+local beforeNames = nameReads
+event("ITEM_DATA_LOAD_RESULT", 999, true)
+event("ITEM_DATA_LOAD_RESULT", 132, false)
+flush()
+assert(nameReads == beforeNames)
+hover()
+assert(nameRequests[132] == 1, "a failed response must not start an immediate retry")
+now = now + 31
+hover()
+assert(nameRequests[132] == 2, "a later hover must be able to recover from a failed load")
+names[132] = "Resolved name"
+event("ITEM_DATA_LOAD_RESULT", 132, true)
+flush()
+assert(lines[7] == otherLine(names[132], 40, 100))
+local expandedLines = table.concat(lines, "\n")
+beforeNames = nameReads
+key("LCTRL", true)
+key("LCTRL", false)
+key("RCTRL", true)
+key("RCTRL", false)
+assert(nameReads == beforeNames and table.concat(lines, "\n") == expandedLines)
+hover()
+post(GameTooltip, data)
+assert(table.concat(lines, "\n") == expandedLines)
+key("LSHIFT", false)
+assert(table.concat(lines, "\n") == questLines and reads == questReads)
+
+key("RSHIFT", true)
+pointCorpse(corpse(fixture, 999))
+assert(table.concat(lines, "\n") == expandedLines)
+GameTooltip.onHide()
+hover()
+assert(table.concat(lines, "\n") == expandedLines)
+point(small)
+assert(#lines == 4 and lines[2] == ns.otherHeader and lines[4] == ns.credit)
+-- A name can arrive after moving away or releasing Shift.
+names[132] = nil
+hover()
+assert(nameRequests[132] == 3)
+point(999999)
+assert(#lines == 1)
+beforeNames = nameReads
+names[132] = "Resolved name"
+event("ITEM_DATA_LOAD_RESULT", 132, true)
+assert(not timer and nameReads == beforeNames and #lines == 1)
+point(small)
+assert(lines[3]:find("Resolved name", 1, true))
+names[132] = nil
+hover()
+key("RSHIFT", false)
+names[132] = "Resolved name"
+event("ITEM_DATA_LOAD_RESULT", 132, true)
+assert(not timer and #lines == 1)
+objectives[789] = nil
+event("QUEST_REMOVED", 789)
+flush()
+pointCorpse(final)
+key("LSHIFT", true)
+assert(lines[3] == tail and lines[5] == finalLine)
+for _, line in ipairs(lines) do assert(not line:find(ns.itemByID:format(4862) .. " |", 1, true)) end
+key("LSHIFT", false)
+assert(#lines == 6)
+print("OK - " .. locale .. " - quest cache, live and corpse tooltips, personal loot and full Shift list")

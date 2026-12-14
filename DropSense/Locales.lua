@@ -6,6 +6,8 @@ if locale == "frFR" then
     ns.personalLabel = "Vous · Objet encore requis"
     ns.noCommunity = "Aucune donnée"
     ns.noPersonal = "Aucune fouille personnelle"
+    ns.otherHeader = "Autres butins · Everloot"
+    ns.itemByID = "Objet n°%d"
     ns.decimal, ns.percentSign = ",", " %"
 elseif locale == "enUS" or locale == "enGB" then
     ns.header = "Quest loot"
@@ -13,6 +15,8 @@ elseif locale == "enUS" or locale == "enGB" then
     ns.personalLabel = "You · While needed"
     ns.noCommunity = "No data"
     ns.noPersonal = "No personal loot windows"
+    ns.otherHeader = "Other loot · Everloot"
+    ns.itemByID = "Item #%d"
     ns.decimal, ns.percentSign = ".", "%"
 end
 

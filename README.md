@@ -1,10 +1,16 @@
-# DropSense 0.2.0
+# DropSense 0.3.0
 
 Hover over a creature or its corpse in World of Warcraft Forever to see which items you still need from it. Each item appears once, even when two quests require it. **Everloot · All loot windows** shows how often the community saw it on that creature. **You · While needed** shows how often this character saw it while a quest still required it. Both lines appear without a modifier key.
 
 ## Installation
 
-Extract **DropSense-0.2.0.zip** into `World of Warcraft/_forever_/Interface/AddOns/`. Check that `AddOns/DropSense/DropSense.toc` is in place, then type `/reload` in game. DropSense supports the English and French WoW Forever clients, interface 16001. [Release notes](docs/releases/v0.2.0.md)
+Extract **DropSense-0.3.0.zip** into `World of Warcraft/_forever_/Interface/AddOns/`. Check that `AddOns/DropSense/DropSense.toc` is in place, then type `/reload` in game. DropSense supports the English and French WoW Forever clients, interface 16001.
+
+## Other loot with Shift
+
+Hold **Shift** while hovering over a creature or its corpse to see the full list of other items Everloot has recorded on that NPC, even with no active quest. Each item takes one line with its community count and percentage. The most frequently observed items appear first. Items already in the quest section appear only there. Release Shift to close the list.
+
+DropSense reads localized item names from the WoW client. If a name is missing when you hold Shift, DropSense asks WoW to load it. The row shows the item ID until the name arrives, then updates under the pointer. The drop counts and percentages come from the bundled Everloot data. [WoW Forever item API](https://wowaddons.gg/forever-api/C_Item)
 
 ## Your personal sample
 

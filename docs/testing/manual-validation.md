@@ -1,6 +1,12 @@
 # Manual validation in WoW Forever
 
-The expected community rates below use the December 10, 2026 Everloot snapshot bundled with DropSense 0.2.0. Use a character with no DropSense history for the initial personal counts. [Bundled Everloot observations](../../DropSense/Data/Drops.lua)
+The expected community rates below use the December 10, 2026 Everloot snapshot bundled with DropSense 0.3.0. Use a character with no DropSense history for the initial personal counts. [Bundled Everloot observations](../../DropSense/Data/Drops.lua)
+
+## Other loot with Shift
+
+- [ ] With no matching quest, hover over a living **Elder Gray Bear (2356)**. Press Shift without moving the pointer. Expect one row for each of items 3730, 3702 and 11406, in that order. Their rates are **2/3 (66.7%)**, **1/3 (33.3%)** and **1/3 (33.3%)**. If an ID appears while WoW loads its name, keep Shift held and the pointer still. The localized name should replace the ID on the same row with the same counts. Release Shift and check that all three rows disappear immediately.
+- [ ] With **Souvenirs of Death (546)** as your only active collection quest and its objective incomplete, hold Shift over a **Hillsbrad Peasant (2267)**. The skull should appear once in the quest section, followed by all ten other items in a single list. Release Shift and check that the quest section is still visible. Press Shift again and check for the same ten rows.
+- [ ] Repeat on the peasant’s corpse before looting it. Toggling Shift should leave the personal count unchanged. On a **Giant Darkfang Spider (4415)**, Shift should add no Everloot list for this snapshot.
 
 ## First hover in Durotar
 
