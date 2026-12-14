@@ -26,7 +26,8 @@ function ns.loadHistory()
     prune(GetServerTime())
 end
 
--- Slotless windows carry no source GUID. Require an unambiguous lootable corpse.
+-- Empty windows have no slot GUID, and CanLootUnit can already report no loot.
+-- Require one dead creature with a readable, eligible tap instead.
 local emptyTokens = {"npc", "softinteract", "mouseover", "target"}
 local function emptySource()
     local candidate
@@ -37,10 +38,10 @@ local function emptySource()
             if ns.creatureID(guid) then
                 local dead, controlled = UnitIsDeadOrGhost(token), UnitPlayerControlled(token)
                 if not canaccessallvalues(dead, controlled) then return nil, true end
-                if dead and not controlled then
-                    local hasLoot, canLoot = CanLootUnit(guid)
-                    if not canaccessallvalues(hasLoot, canLoot) then return nil, true end
-                    if hasLoot and canLoot then
+                if dead == true and controlled == false then
+                    local denied = UnitIsTapDenied(token)
+                    if not canaccessvalue(denied) or type(denied) ~= "boolean" then return nil, true end
+                    if not denied then
                         if candidate and candidate ~= guid then return nil, true end
                         candidate = guid
                     end

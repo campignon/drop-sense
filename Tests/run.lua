@@ -251,7 +251,8 @@ function GetLootSourceInfo(i) return unpack(slots[i].sources) end
 function UnitGUID(token) return units[token] and units[token].guid end
 function UnitIsDeadOrGhost(token) return units[token] and units[token].dead end
 function UnitPlayerControlled() return false end
-function CanLootUnit() return true, true end
+function CanLootUnit() return #slots > 0, #slots > 0 end
+function UnitIsTapDenied(token) return units[token].denied or false end
 function UnitTokenFromGUID(g)
     for token, state in pairs(units) do
         if state.guid == g then return token end
@@ -289,6 +290,31 @@ logIDs, objectives = {496}, {[496] = {objective("item", "Tongue", 0, 10), object
 event("QUEST_LOG_UPDATE")
 flush()
 local scanCount = reads
+-- Five hits, four other drops and one empty corpse. The client can clear both
+-- loot flags before the empty window opens, even for an eligible corpse.
+for serial = 1, 9 do
+    local g = corpse(2354, serial)
+    loot(g, {itemSlot(serial <= 5 and 3476 or 3730, g, 1)})
+end
+sample(2354, 3476, 5, 9)
+local empty = corpse(2354, 10)
+pointCorpse(empty)
+units.target = units.mouseover
+slots = {}
+event("LOOT_READY", true)
+event("LOOT_OPENED", true, false)
+event("LOOT_CLOSED")
+sample(2354, 3476, 5, 10)
+assert(lines[5] == personalLine("5/10 (50" .. ns.percentSign .. ")"))
+loot(empty, {})
+sample(2354, 3476, 5, 10)
+for _, denied in ipairs({true, secret}) do
+    units = {mouseover = {guid=corpse(2354, 11), dead=true, denied=denied}}
+    event("LOOT_OPENED", false, false)
+    event("LOOT_CLOSED")
+end
+sample(2354, 3476, 5, 10)
+
 for serial = 1, 4 do
     local g = corpse(2356, serial)
     -- One corpse offered only money, one had an empty window.

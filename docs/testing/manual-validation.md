@@ -33,7 +33,7 @@ The quest requires 30 Hillsbrad Human Skulls. [Quest objective and giver](https:
 
 ## Empty and unrelated loot windows
 
-- [ ] Open a genuinely empty corpse window with a single dead lootable creature under the pointer and targeted. If the client still exposes its GUID and marks it lootable, the personal denominator should increase by one. A kill without an observed loot window should leave it unchanged.
+- [ ] While you still need an item, note your personal rate on a corpse. Target that same corpse and keep the pointer over it. If the loot window opens with no items or money, closing it should increase only the denominator by one, even if the corpse immediately loses its loot sparkle. For example, **5/9 (55.6%)** should become **5/10 (50%)**. Reopening the same corpse or killing another creature without looting it should leave the count unchanged.
 - [ ] Repeat with two different lootable corpses under the pointer and target while the slotless window opens. Check that neither receives a miss. Try opening a bag, fishing and skinning beside a corpse. These actions should leave its personal counts unchanged.
 
 ## Diagnose a missing line at 0/30
